@@ -298,6 +298,8 @@ _xibaddevice(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return;
     *error = info->codes->first_error + XI_BadDevice;
 }
 
@@ -308,6 +310,8 @@ _xibadclass(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return;
     *error = info->codes->first_error + XI_BadClass;
 }
 
@@ -318,6 +322,8 @@ _xibadevent(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return;
     *error = info->codes->first_error + XI_BadEvent;
 }
 
@@ -328,6 +334,8 @@ _xibadmode(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return;
     *error = info->codes->first_error + XI_BadMode;
 }
 
@@ -338,6 +346,8 @@ _xidevicebusy(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return;
     *error = info->codes->first_error + XI_DeviceBusy;
 }
 
@@ -519,7 +529,11 @@ XInputWireToEvent(
 {
     unsigned int type, reltype;
     XExtDisplayInfo *info = XInput_find_display(dpy);
-    XEvent *save = (XEvent *) info->data;
+    XEvent *save;
+
+    if (!info || !info->data)
+        return DONT_ENQUEUE;
+    save = (XEvent *) info->data;
 
     type = event->u.u.type & 0x7f;
     reltype = (type - info->codes->first_event);
@@ -980,8 +994,12 @@ XInputWireToCookie(
     xEvent	*event)
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
-    XEvent *save = (XEvent *) info->data;
+    XEvent *save;
     xGenericEvent* ge = (xGenericEvent*)event;
+
+    if (!info || !info->data)
+        return DONT_ENQUEUE;
+    save = (XEvent *) info->data;
 
     if (ge->extension != info->codes->major_opcode)
     {
@@ -1602,6 +1620,8 @@ XInputCopyCookie(Display *dpy, XGenericEventCookie *in, XGenericEventCookie *out
 
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return False;
     if (in->extension != info->codes->major_opcode)
     {
         printf("XInputCopyCookie: wrong extension opcode %d\n",
