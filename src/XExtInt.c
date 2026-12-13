@@ -433,18 +433,17 @@ XInputClose(
 {
     XExtDisplayInfo *info = XInput_find_display(dpy);
 
+    if (!info)
+        return 0;
+
     if (info->data != NULL) {
 	XFree((char *)((XInputData *) info->data)->vers);
 	XFree((char *)info->data);
+	info->data = NULL;
     }
 
     if (!XextRemoveDisplay(xinput_info, dpy))
         return 0;
-
-    if (xinput_info->ndisplays == 0) {
-        XextDestroyExtension(xinput_info);
-        xinput_info = NULL;
-    }
 
     return 1;
 }
