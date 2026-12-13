@@ -227,20 +227,35 @@ _X_HIDDEN
 XExtDisplayInfo *XInput_find_display (Display *dpy)
 {
     XExtDisplayInfo *dpyinfo;
-    if (!xinput_info) { if (!(xinput_info = XextCreateExtension())) return NULL; }
+
+    _XLockMutex(_Xglobal_lock);
+    if (!xinput_info)
+        xinput_info = XextCreateExtension();
+    _XUnlockMutex(_Xglobal_lock);
+    if (!xinput_info)
+        return NULL;
+
     if (!(dpyinfo = XextFindDisplay (xinput_info, dpy)))
     {
       int nevents = _XiFindEventsSupported(dpy);
 
-      dpyinfo = XextAddDisplay (xinput_info, dpy,
-                                xinput_extension_name,
-                                &xinput_extension_hooks,
-                                nevents, NULL);
-      if (XextHasExtension(dpyinfo)) /* skip if XI doesn't exist on the server */
+      /* Re-check with the lock held so that two threads racing on the same
+       * display both calling XextFindDisplay above don't each
+       * insert a duplicate entry via XextAddDisplay. */
+      _XLockMutex(_Xglobal_lock);
+      if (!(dpyinfo = XextFindDisplay (xinput_info, dpy)))
       {
-          XESetWireToEventCookie(dpy, dpyinfo->codes->major_opcode, XInputWireToCookie);
-          XESetCopyEventCookie(dpy, dpyinfo->codes->major_opcode, XInputCopyCookie);
+          dpyinfo = XextAddDisplay (xinput_info, dpy,
+                                    xinput_extension_name,
+                                    &xinput_extension_hooks,
+                                    nevents, NULL);
+          if (XextHasExtension(dpyinfo)) /* skip if XI doesn't exist on the server */
+          {
+              XESetWireToEventCookie(dpy, dpyinfo->codes->major_opcode, XInputWireToCookie);
+              XESetCopyEventCookie(dpy, dpyinfo->codes->major_opcode, XInputCopyCookie);
+          }
       }
+      _XUnlockMutex(_Xglobal_lock);
     }
     return dpyinfo;
 }
